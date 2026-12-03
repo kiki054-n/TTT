@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TTT汎用プロセスガイド — 問題発見から解の到達まで</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* TTT宇宙パレット */
+  --bg: #0c1220;
+  --surface: #141e33;
+  --surface-2: #1c2a47;
+  --ink: #e8ecf4;
+  --muted: #8a9ab8;
+  --accent: #c9a84c;
+  --accent-dim: #8a7340;
+  --accent-glow: rgba(201,168,76,0.15);
+  --xyz-x: #4a9eff;
+  --xyz-y: #4ade80;
+  --xyz-z: #f87171;
+  --line: rgba(201,168,76,0.12);
+  --line-strong: rgba(201,168,76,0.25);
+
+  --step-0: clamp(0.95rem, 0.92rem + 0.2vw, 1.05rem);
+  --step-1: clamp(1.1rem, 1.05rem + 0.3vw, 1.3rem);
+  --step-2: clamp(1.35rem, 1.2rem + 0.7vw, 1.8rem);
+  --step-3: clamp(1.8rem, 1.5rem + 1.5vw, 2.8rem);
+  --step-4: clamp(2.4rem, 2rem + 2vw, 3.8rem);
+  --space: clamp(1.2rem, 1rem + 1vw, 2rem);
+  --radius: 16px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.3), 0 0 60px rgba(201,168,76,0.04);
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-size: var(--step-0);
+  line-height: 1.85;
+  color: var(--ink);
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(201,168,76,0.06), transparent),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(74,158,255,0.04), transparent);
+}
+
+/* Typography */
+h1, h2, h3, h4 {
+  font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+
+/* Header / Hero */
+header {
+  position: relative;
+  padding: calc(var(--space)*3) calc(var(--space)*1.5);
+  text-align: center;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+
+.hero-geometry {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.hero-geometry svg {
+  width: 100%;
+  height: 100%;
+}
+
+header h1 {
+  font-size: var(--step-4);
+  color: var(--accent);
+  position: relative;
+  z-index: 1;
+}
+
+header .subtitle {
+  font-size: var(--step-1);
+  color: var(--muted);
+  margin-top: 0.8em;
+  position: relative;
+  z-index: 1;
+}
+
+header .tagline {
+  display: inline-block;
+  margin-top: 1.5em;
+  padding: 0.5em 1.5em;
+  border: 1px solid var(--line-strong);
+  border-radius: 100px;
+  font-size: 0.9em;
+  color: var(--accent-dim);
+  background: var(--surface);
+  position: relative;
+  z-index: 1;
+}
+
+/* Navigation */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(12,18,32,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+nav ul {
+  display: flex;
+  gap: 0.3em;
+  padding: 0.6em calc(var(--space)*1.5);
+  list-style: none;
+  overflow-x: auto;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+nav li a {
+  display: block;
+  padding: 0.4em 0.9em;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.85em;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+nav li a:hover, nav li a.active {
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+/* Main */
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: calc(var(--space)*2) calc(var(--space)*1.5);
+}
+
+/* Sections */
+section {
+  margin-bottom: calc(var(--space)*3);
+}
+
+.section-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1em;
+  margin-bottom: 1.5em;
+}
+
+.step-number {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  font-family: "Zen Maru Gothic", sans-serif;
+  font-size: 1.3em;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.section-title-group h2 {
+  font-size: var(--step-2);
+  color: var(--ink);
+}
+
+.section-title-group .step-purpose {
+  color: var(--muted);
+  font-size: 0.95em;
+  margin-top: 0.2em;
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: calc(var(--space)*1.2);
+  margin-bottom: 1.2em;
+  box-shadow: var(--shadow);
+}
+
+.card h3 {
+  font-size: var(--step-1);
+  color: var(--accent);
+  margin-bottom: 0.8em;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.card h3::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 1.2em;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: 0.92em;
+}
+
+th, td {
+  padding: 0.7em 0.9em;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--surface-2);
+}
+
+tr:hover td {
+  background: rgba(201,168,76,0.04);
+}
+
+/* Lists */
+ul, ol {
+  padding-left: 1.5em;
+  margin: 0.8em 0;
+}
+
+li {
+  margin: 0.4em 0;
+}
+
+/* Checklist */
+.checklist {
+  list-style: none;
+  padding-left: 0;
+}
+
+.checklist li {
+  position: relative;
+  padding-left: 1.8em;
+  margin: 0.5em 0;
+}
+
+.checklist li::before {
+  content: "☐";
+  position: absolute;
+  left: 0;
+  color: var(--accent-dim);
+}
+
+/* Formulas */
+.formula {
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 1em 1.5em;
+  margin: 1em 0;
+  text-align: center;
+  font-family: "Courier New", monospace;
+  font-size: 1.05em;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+}
+
+/* Viewpoint boxes */
+.viewpoint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.2em;
+  margin: 1em 0;
+}
+
+.viewpoint-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.5em;
+  position: relative;
+  overflow: hidden;
+}
+
+.viewpoint-box::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.viewpoint-box.a::before { background: var(--xyz-x); }
+.viewpoint-box.b::before { background: var(--xyz-z); }
+
+.viewpoint-box h4 {
+  font-size: var(--step-1);
+  margin-bottom: 0.6em;
+}
+
+.viewpoint-box.a h4 { color: var(--xyz-x); }
+.viewpoint-box.b h4 { color: var(--xyz-z); }
+
+/* Resolution cards */
+.resolution-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1em;
+  margin: 1em 0;
+}
+
+.resolution-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.2em;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.resolution-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.resolution-card .shape-name {
+  font-size: 1.1em;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 0.3em;
+}
+
+.resolution-card .point-count {
+  font-size: 2em;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0.2em 0;
+}
+
+.resolution-card .condition {
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+/* Case studies */
+.case-study {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.5em;
+  margin-bottom: 1.2em;
+}
+
+.case-study h4 {
+  color: var(--accent);
+  font-size: var(--step-1);
+  margin-bottom: 0.8em;
+}
+
+/* Failure patterns */
+.failure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1em;
+  margin: 1em 0;
+}
+
+.failure-card {
+  background: var(--surface);
+  border: 1px solid rgba(248,113,113,0.2);
+  border-radius: 12px;
+  padding: 1.2em;
+}
+
+.failure-card .failure-title {
+  color: var(--xyz-z);
+  font-weight: 700;
+  margin-bottom: 0.5em;
+}
+
+.failure-card .failure-cause {
+  color: var(--muted);
+  font-size: 0.9em;
+  margin-bottom: 0.5em;
+}
+
+.failure-card .failure-fix {
+  color: var(--xyz-y);
+  font-size: 0.9em;
+}
+
+/* Principles */
+.principles {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 2em;
+}
+
+.principles ol {
+  padding-left: 0;
+  list-style: none;
+  counter-reset: principle;
+}
+
+.principles li {
+  counter-increment: principle;
+  position: relative;
+  padding-left: 2.5em;
+  margin: 1em 0;
+  padding-top: 0.2em;
+}
+
+.principles li::before {
+  content: "原則" counter(principle);
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: var(--accent-glow);
+  color: var(--accent);
+  padding: 0.15em 0.6em;
+  border-radius: 6px;
+  font-size: 0.75em;
+  font-weight: 700;
+}
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: calc(var(--space)*2) calc(var(--space)*1.5);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .section-header {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  nav ul {
+    padding: 0.5em 1em;
+  }
+}
+
+/* Print */
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .card, .viewpoint-box, .case-study, .principles, .failure-card, .resolution-card {
+    break-inside: avoid;
+  }
+  nav { display: none; }
+}
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+/* Smooth reveal */
+@media (prefers-reduced-motion: no-preference) {
+  .card, .viewpoint-box, .case-study, .failure-card, .resolution-card {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: reveal 0.6s ease forwards;
+  }
+
+  @keyframes reveal {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hero-geometry">
+    <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice">
+      <!-- 3軸の幾何学的モチーフ -->
+      <line x1="400" y1="150" x2="400" y2="40" stroke="#c9a84c" stroke-width="1" opacity="0.4"/>
+      <line x1="400" y1="150" x2="520" y2="220" stroke="#4a9eff" stroke-width="1" opacity="0.4"/>
+      <line x1="400" y1="150" x2="280" y2="220" stroke="#4ade80" stroke-width="1" opacity="0.4"/>
+      <circle cx="400" cy="150" r="4" fill="#c9a84c" opacity="0.6"/>
+      <circle cx="400" cy="40" r="3" fill="#c9a84c" opacity="0.4"/>
+      <circle cx="520" cy="220" r="3" fill="#4a9eff" opacity="0.4"/>
+      <circle cx="280" cy="220" r="3" fill="#4ade80" opacity="0.4"/>
+      <!-- 対蹠点の円 -->
+      <circle cx="400" cy="150" r="80" fill="none" stroke="#c9a84c" stroke-width="0.5" opacity="0.15" stroke-dasharray="4 4"/>
+      <circle cx="400" cy="150" r="140" fill="none" stroke="#c9a84c" stroke-width="0.3" opacity="0.08"/>
+    </svg>
+  </div>
+  <h1>TTT 汎用プロセスガイド</h1>
+  <p class="subtitle">問題発見から解の到達まで：誰でも使える6ステップ</p>
+  <span class="tagline">研究者・エンジニア・政策立案者・実務家のための汎用手順書</span>
+</header>
+
+<nav>
+  <ul>
+    <li><a href="#overview" class="active">全体像</a></li>
+    <li><a href="#step1">Step 1</a></li>
+    <li><a href="#step2">Step 2</a></li>
+    <li><a href="#step3">Step 3</a></li>
+    <li><a href="#step4">Step 4</a></li>
+    <li><a href="#step5">Step 5</a></li>
+    <li><a href="#step6">Step 6</a></li>
+    <li><a href="#cases">事例</a></li>
+    <li><a href="#failure">失敗</a></li>
+    <li><a href="#principles">原則</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<section id="overview">
+  <div class="card">
+    <h3>汎用プロセスの全体像</h3>
+    <table>
+      <tr>
+        <th>ステップ</th>
+        <th>内容</th>
+        <th>目的</th>
+      </tr>
+      <tr>
+        <td><strong>Step 1</strong></td>
+        <td>対象を3軸（XYZ）で定義する</td>
+        <td>分析対象の本質的構造を3つの独立した軸で表現</td>
+      </tr>
+      <tr>
+        <td><strong>Step 2</strong></td>
+        <td>中心点 O（均衡点）を設定する</td>
+        <td>「最も調和した状態」を解析の基準点として定義</td>
+      </tr>
+      <tr>
+        <td><strong>Step 3</strong></td>
+        <td>目的を定め、視点を選ぶ</td>
+        <td>設計（A）か診断（B）か、解析の方向性を決定</td>
+      </tr>
+      <tr>
+        <td><strong>Step 4</strong></td>
+        <td>解空間の解像度を選ぶ</td>
+        <td>問題の複雑さに応じて適切な精度を選択</td>
+      </tr>
+      <tr>
+        <td><strong>Step 5</strong></td>
+        <td>対蹠点 P' を求める（解の特定）</td>
+        <td>問題点 P に対する解 P' を特定</td>
+      </tr>
+      <tr>
+        <td><strong>Step 6</strong></td>
+        <td>自然法則で検証する</td>
+        <td>黄金比・エントロピー・フィボナッチで解を正当化</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<!-- Step 1 -->
+<section id="step1">
+  <div class="section-header">
+    <div class="step-number">1</div>
+    <div class="section-title-group">
+      <h2>対象を3軸（XYZ）で定義する</h2>
+      <p class="step-purpose">分析対象の本質的な構造を、3つの独立した軸で表現する</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>手順</h3>
+    <p>対象の中にある「最も根本的な3つの変数・要素・次元」を特定する。この3軸は以下の条件を満たす必要がある。</p>
+    <ul>
+      <li>互いに独立していること</li>
+      <li>対象の本質を網羅していること</li>
+      <li>測定・観察が可能であること</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>野別の3軸の例</h3>
+    <table>
+      <tr>
+        <th>分野</th>
+        <th>X軸</th>
+        <th>Y軸</th>
+        <th>Z軸</th>
+      </tr>
+      <tr>
+        <td>材料科学</td>
+        <td>電子構造（バンド）</td>
+        <td>フォノン振動</td>
+        <td>サイト間結合</td>
+      </tr>
+      <tr>
+        <td>司法制度</td>
+        <td>立法（ルール生成）</td>
+        <td>行政（ルール実行）</td>
+        <td>司法（ルール判断）</td>
+      </tr>
+      <tr>
+        <td>組織設計</td>
+        <td>個人の能力</td>
+        <td>関係性・連携</td>
+        <td>環境・資源</td>
+      </tr>
+      <tr>
+        <td>都市設計</td>
+        <td>物理インフラ</td>
+        <td>社会サービス</td>
+        <td>経済活動</td>
+      </tr>
+      <tr>
+        <td>教育設計</td>
+        <td>知識の伝達</td>
+        <td>経験・実践</td>
+        <td>関係性・共感</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>チェックポイント</h3>
+    <ul class="checklist">
+      <li>3軸は互いに重複していないか</li>
+      <li>この3軸で対象の外側の世界（物理的現象）を説明できるか</li>
+      <li>測定・評価の方法が存在するか</li>
+    </ul>
+  </div>
+</section>
+
+<!-- Step 2 -->
+<section id="step2">
+  <div class="section-header">
+    <div class="step-number">2</div>
+    <div class="section-title-group">
+      <h2>中心点 O（均衡点）を設定する</h2>
+      <p class="step-purpose">「最も調和した状態」を定義する。これが解析の基準点となる</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>中心点の設定方法</h3>
+    <table>
+      <tr>
+        <th>方法</th>
+        <th>内容</th>
+        <th>適用場面</th>
+      </tr>
+      <tr>
+        <td>理論値</td>
+        <td>TTT理論・自然法則から導いた理想値</td>
+        <td>設計・最適化</td>
+      </tr>
+      <tr>
+        <td>実測値</td>
+        <td>過去の最良状態・ベストプラクティス</td>
+        <td>診断・改善</td>
+      </tr>
+      <tr>
+        <td>目標値</td>
+        <td>到達すべき状態として設定</td>
+        <td>計画・ロードマップ</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>均衡の条件式</h3>
+    <p>物理的総量 a = |xX + yY + zZ| と精神的総量 b = |rR + iI + jJ| の比が黄金比に近いとき、中心点に近い状態にある。</p>
+    <div class="formula">
+      a / b ≈ φ = (1 + √5) / 2 ≈ 1.618
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>チェックポイント</h3>
+    <ul class="checklist">
+      <li>中心点は具体的に定義されているか</li>
+      <li>中心点からの「ずれ」を測定できるか</li>
+      <li>物理的次元と精神的次元のバランスが考慮されているか</li>
+    </ul>
+  </div>
+</section>
+
+<!-- Step 3 -->
+<section id="step3">
+  <div class="section-header">
+    <div class="step-number">3</div>
+    <div class="section-title-group">
+      <h2>目的を定め、視点を選ぶ</h2>
+      <p class="step-purpose">解析の方向性を決定する。視点を誤ると正しい解に到達できない</p>
+    </div>
+  </div>
+
+  <div class="viewpoint-grid">
+    <div class="viewpoint-box a">
+      <h4>視点A：設計（中心をずらさない）</h4>
+      <p>「現在の均衡をどう維持するか」を問う視点。</p>
+      <ul>
+        <li>現状が中心点 O に近い場合に使う</li>
+        <li>P が O から離れないよう監視・調整する</li>
+        <li>予防・最適化・維持管理に適する</li>
+      </ul>
+      <p style="margin-top:0.8em; font-size:0.9em; color:var(--muted);">
+        <strong>例：</strong>熱電材料の λ_TT を最適域（0.20〜0.25）に保つ設計、組織の健全な状態を維持する制度設計、生態系の動的平衡を守る政策立案
+      </p>
+    </div>
+    <div class="viewpoint-box b">
+      <h4>視点B：診断（歪みの原因を求める）</h4>
+      <p>「なぜ中心からずれているのか」を問う視点。</p>
+      <ul>
+        <li>現状が中心点 O から離れている場合に使う</li>
+        <li>P のずれのベクトル（方向・大きさ）から原因を逆算</li>
+        <li>問題発見・根因分析・修復に適する</li>
+      </ul>
+      <p style="margin-top:0.8em; font-size:0.9em; color:var(--muted);">
+        <strong>例：</strong>三権構造が善悪を判断できない原因分析、組織の機能不全の根本原因特定、材料のZTが理論値に届かない原因究明
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>視点の選択チェック</h3>
+    <table>
+      <tr>
+        <th>状態</th>
+        <th>選択</th>
+      </tr>
+      <tr>
+        <td>現在の状態は中心点 O に近いか？ YES</td>
+        <td>視点A（設計）を選ぶ</td>
+      </tr>
+      <tr>
+        <td>現在の状態は中心点 O に近いか？ NO</td>
+        <td>視点B（診断）を選ぶ</td>
+      </tr>
+      <tr>
+        <td>現在の状態は中心点 O に近いか？ 不明</td>
+        <td>まず視点Bで原因を特定してから視点Aへ</td>
+      </tr>
+    </table>
+  </div>
+</section>
+
+<!-- Step 4 -->
+<section id="step4">
+  <div class="section-header">
+    <div class="step-number">4</div>
+    <div class="section-title-group">
+      <h2>解空間の解像度を選ぶ</h2>
+      <p class="step-purpose">問題の複雑さに応じて、適切な解空間の精度を選択する</p>
+    </div>
+  </div>
+
+  <div class="resolution-grid">
+    <div class="resolution-card">
+      <div class="shape-name">正四面体</div>
+      <div class="point-count">5点</div>
+      <div class="condition">変数が少ない・構造が明確・初期診断</div>
+    </div>
+    <div class="resolution-card">
+      <div class="shape-name">正六面体</div>
+      <div class="point-count">7点</div>
+      <div class="condition">中程度の複雑さ・2〜3の相互作用</div>
+    </div>
+    <div class="resolution-card">
+      <div class="shape-name">正八面体</div>
+      <div class="point-count">9点</div>
+      <div class="condition">多軸の相互作用・複数原因が絡む</div>
+    </div>
+    <div class="resolution-card">
+      <div class="shape-name">Lattice</div>
+      <div class="point-count">15点</div>
+      <div class="condition">高度な複雑さ・歪みの精密特定</div>
+    </div>
+    <div class="resolution-card">
+      <div class="shape-name">球</div>
+      <div class="point-count">∞点</div>
+      <div class="condition">解の存在証明・超複雑系・原理的保証</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>実践的な選び方</h3>
+    <ul>
+      <li>問題の変数は3〜4つ程度か？ <strong>YES</strong> → 5点（正四面体）から始める</li>
+      <li>原因が複数絡み合っていそうか？ <strong>YES</strong> → 15点（Lattice）を使う</li>
+      <li>「解があるかどうか」自体が不明か？ <strong>YES</strong> → 球の対蹠点の原理で解の存在を先に確認する</li>
+    </ul>
+  </div>
+
+  <div class="card" style="border-color: var(--accent); background: var(--accent-glow);">
+    <h3>重要な原則</h3>
+    <p>解像度は「必要最小限」から始め、段階的に上げる。最初から球（∞点）を使う必要はない。5点で解けるなら5点で十分である。</p>
+  </div>
+</section>
+
+<!-- Step 5 -->
+<section id="step5">
+  <div class="section-header">
+    <div class="step-number">5</div>
+    <div class="section-title-group">
+      <h2>対蹠点 P' を求める（解の特定）</h2>
+      <p class="step-purpose">問題点 P に対して、中心点 O を通る対蹠点 P'（解）を特定する</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>視点A（設計）の場合</h3>
+    <p>中心点 O を基準に、P が O に留まるための「引力・条件」を定義する。</p>
+    <div class="formula">
+      P' = 2O − P
+    </div>
+    <p>これは「Pがずれた方向とは逆に、同じ距離だけ補正を加えた点」である。</p>
+    <p style="margin-top:1em; color:var(--muted); font-size:0.9em;">
+      <strong>実践例（熱電材料）：</strong><br>
+      P = λ_TT = 0.10（実測値・中心から離れている）<br>
+      O = λ_TT = 0.225（最適域の中心値）<br>
+      P' = 2(0.225) − 0.10 = 0.35（必要な補正方向）<br>
+      → Sn置換率を上げてλ_TTを増大させ介入が必要
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>視点B（診断）の場合</h3>
+    <p>P のずれのベクトルを分解し、各軸ごとの原因を特定する。</p>
+    <p style="margin-top:1em; color:var(--muted); font-size:0.9em;">
+      <strong>実践例（司法制度）：</strong><br>
+      P = 三権構造（閉じた三角形）<br>
+      O = 四権構造（開いた四辺形・全パターン網羅）<br>
+      P' = 第四の柱の追加<br>
+      → 精神的3次元（rR+iI+jJ）を担う機能の設計
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>解が見つからない場合の対処</h3>
+    <ol>
+      <li>中心点 O の設定が正しいか → <strong>Step 2</strong> に戻る</li>
+      <li>視点が中心を通っているか → <strong>Step 3</strong> に戻る</li>
+      <li>解像度が十分か → <strong>Step 4</strong> に戻り解像度を上げる</li>
+    </ol>
+    <p style="margin-top:1em; padding:1em; background:var(--surface-2); border-radius:8px;">
+      <strong>球の対蹠点の原理により、解は必ず存在する。</strong>見つからないのは視点・中心・解像度のいずれかの問題である。
+    </p>
+  </div>
+</section>
+
+<!-- Step 6 -->
+<section id="step6">
+  <div class="section-header">
+    <div class="step-number">6</div>
+    <div class="section-title-group">
+      <h2>自然法則で検証する</h2>
+      <p class="step-purpose">求めた解 P' が「自然法則と整合しているか」を検証する。これが最終的な正当性の担保となる</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>検証①：黄金比による均衡の確認</h3>
+    <p>物理的次元（a）と精神的次元（b）の比が黄金比に近づいているか。</p>
+    <div class="formula">
+      a / b → φ ≈ 1.618
+    </div>
+    <p>比率が 1.0 や 2.0 から 1.618 に近づいているなら、解は正しい方向にある。</p>
+  </div>
+
+  <div class="card">
+    <h3>検証②：エントロピーによる持続可能性の確認</h3>
+    <p>解 P' を実装したとき、システム全体のエントロピー変化が動的平衡に向かうか。</p>
+    <div class="formula">
+      ΔS全体 = ΔS物理 + ΔS精神 → 0
+    </div>
+    <p>外部強制のみによる解はエントロピーを増大させ、長期的に崩壊する。</p>
+  </div>
+
+  <div class="card">
+    <h3>検証③：フィボナッチによる成長の確認</h3>
+    <p>解への移行プロセスが「過去を統合しながら段階的に成長する」構造になっているか。</p>
+    <table>
+      <tr>
+        <th>良い解の移行プロセス</th>
+        <th>悪い解の移行プロセス</th>
+      </tr>
+      <tr>
+        <td>現状 → 中間状態① → 中間状態② → 解P'<br><small>（各段階が前の段階を統合している）</small></td>
+        <td>現状 → （断絶） → 解P'<br><small>（過去を否定して一気に飛ぶ）</small></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>検証チェックリスト</h3>
+    <ul class="checklist">
+      <li>物理と精神の比率が黄金比に近づいているか</li>
+      <li>長期的なエントロピーが増大しない設計になっているか</li>
+      <li>段階的・統合的な移行プロセスが設計されているか</li>
+      <li>二進数の全パターンを網羅する構造になっているか（判断系の場合）</li>
+    </ul>
+  </div>
+</section>
+
+<!-- Cases -->
+<section id="cases">
+  <div class="section-header">
+    <div class="step-number" style="font-size:0.9em;">例</div>
+    <div class="section-title-group">
+      <h2>分野別適用事例</h2>
+    </div>
+  </div>
+
+  <div class="case-study">
+    <h4>事例1：材料科学（熱電素子）</h4>
+    <table>
+      <tr><th>ステップ</th><th>内容</th></tr>
+      <tr><td>Step 1</td><td>X=電子構造、Y=フォノン振動、Z=サイト間結合</td></tr>
+      <tr><td>Step 2</td><td>O=λ_TT: 0.20〜0.25（ZT最大化の最適域）</td></tr>
+      <tr><td>Step 3</td><td>視点B（診断）：なぜ λ_TT が最適域に達しないかを求める</td></tr>
+      <tr><td>Step 4</td><td>15点（Lattice）：Tri-Tetraサイト間の複合的相互作用</td></tr>
+      <tr><td>Step 5</td><td>P' = Mg₂(Si₀.₆Sn₀.₄)固溶体＋溶融塩HP焼結</td></tr>
+      <tr><td>Step 6</td><td>ZT > 1.0・λ_TT → 0.225・エントロー低減を確認</td></tr>
+    </table>
+  </div>
+
+  <div class="case-study">
+    <h4>事例2：社会制度設計（司法）</h4>
+    <table>
+      <tr><th>ステップ</th><th>内容</th></tr>
+      <tr><td>Step 1</td><td>X=立法、Y=行政、Z=司法</td></tr>
+      <tr><td>Step 2</td><td>O=全善悪パターンを網羅・外部基準を持つ構造</td></tr>
+      <tr><td>Step 3</td><td>視点B（診断）：なぜ三権構造が善悪を判断できないかを求める</td></tr>
+      <tr><td>Step 4</td><td>5点（正四面体）：閉じた三角形の欠陥を基本構造で分析</td></tr>
+      <tr><td>Step 5</td><td>P' = 第四権（精神的3次元を担うAI司法＋監査機能）</td></tr>
+      <tr><td>Step 6</td><td>二進数全パターン網羅・動的平衡・天秤の真の均衡を確認</td></tr>
+    </table>
+  </div>
+
+  <div class="case-study">
+    <h4>事例3：組織改善（汎用）</h4>
+    <table>
+      <tr><th>ステップ</th><th>内容</th></tr>
+      <tr><td>Step 1</td><td>X=個人能力、Y=関係性・連携、Z=環境・資源</td></tr>
+      <tr><td>Step 2</td><td>O=各メンバーが xX+yY+zZ+rR+iI+jJ を均衡させた状態</td></tr>
+      <tr><td>Step 3</td><td>視点B（診断）：どの次元が欠乏・過剰かを特定</td></tr>
+      <tr><td>Step 4</td><td>7点（正六面体）：主要な相互作用を網羅</td></tr>
+      <tr><td>Step 5</td><td>P' = 欠乏している次元への介入（研修・制度・文化）</td></tr>
+      <tr><td>Step 6</td><td>黄金比的バランス・持続可能な成長プロセスを確認</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- Failure patterns -->
+<section id="failure">
+  <div class="section-header">
+    <div class="step-number" style="font-size:0.9em;">!</div>
+    <div class="section-title-group">
+      <h2>よくある失敗パターンと対処法</h2>
+    </div>
+  </div>
+
+  <div class="failure-grid">
+    <div class="failure-card">
+      <div class="failure-title">解が見つからない</div>
+      <div class="failure-cause">原因：中心点 O の設定が不正確</div>
+      <div class="failure-fix">対処：Step 2 に戻り自然法則から O を再定義</div>
+    </div>
+    <div class="failure-card">
+      <div class="failure-title">解を実装したが改善しない</div>
+      <div class="failure-cause">原因：視点の選択が誤っている</div>
+      <div class="failure-fix">対処：Step 3 に戻り目的を再確認</div>
+    </div>
+    <div class="failure-card">
+      <div class="failure-title">部分的にか解決しない</div>
+      <div class="failure-cause">原因：解像度が不足</div>
+      <div class="failure-fix">対処：Step 4 に戻り解像度を上げる</div>
+    </div>
+    <div class="failure-card">
+      <div class="failure-title">解が長続きしない</div>
+      <div class="failure-cause">原因：エントロピー検証が不十分</div>
+      <div class="failure-fix">対処：Step 6 の検証②を強化</div>
+    </div>
+    <div class="failure-card">
+      <div class="failure-title">移行プロセスで摩擦が大きい</div>
+      <div class="failure-cause">原因：フィボナッチ的統合がない</div>
+      <div class="failure-fix">対処：Step 6 の検証③で段階設計を見直す</div>
+    </div>
+  </div>
+</section>
+
+<!-- Principles -->
+<section id="principles">
+  <div class="section-header">
+    <div class="step-number" style="font-size:0.9em;">核</div>
+    <div class="section-title-group">
+      <h2>TTT汎用プロセスの核心原則</h2>
+    </div>
+  </div>
+
+  <div class="principles">
+    <ol>
+      <li>3軸の定義が解析の全てを決める。軸が誤れば解も誤る。</li>
+      <li>視点は目的によて変える。設計と診断を混同しない。</li>
+      <li>解は必ず存在する。見つからないのは視点・中心・解像度の問題である。</li>
+      <li>解の正当性は自然法則（黄金比・エントロピー・フィボナッチ）が保証する。</li>
+      <li>移行プロセスはフィボナッチ的に——過去を統合しながら段階的に。</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>TTT Theory (Tri-Tetra Theory / OOπ) — 汎用プロセスガイド</p>
+  <p style="margin-top:0.5em; opacity:0.6;">問題発見から解の到達まで：誰でも使える6ステップ</p>
+</footer>
+
+<script>
+// Active nav on scroll
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('nav a');
+
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(sec => {
+    const top = window.scrollY;
+    const offset = sec.offsetTop - 100;
+    const height = sec.offsetHeight;
+    if (top >= offset && top < offset + height) {
+      current = sec.getAttribute('id');
+    }
+  });
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (link.getAttribute('href') === '#' + current) {
+      link.classList.add('active');
+    }
+  });
+});
+</script>
+
+</body>
+</html>
